@@ -4,6 +4,11 @@ An integration-ready, self-hosted member of the `agent-tool-server` family. It p
 HTTP, OpenAPI, stdio MCP, and stateless Streamable HTTP MCP interfaces while making no
 unauthorized OfferUp marketplace requests.
 
+**Base revision limitation:** HTTP and OpenAPI source currently contain parse errors, so the
+HTTP server and its tests do not start at `20cdd43cdae1dfb8eeb710a1cf24427f2d6ee06e`.
+The HTTP descriptions below describe the intended surface, not a verified running service; see
+the [specification](docs/capability-specification.md#offerup-surface-001--server-surfaces).
+
 This independent project is not affiliated with, endorsed by, or sponsored by OfferUp.
 
 ## Current integration status
@@ -39,6 +44,9 @@ The sole tool is:
 No listing search, listing retrieval, messaging, purchasing, posting, account, or mutation tool
 is registered. `/tools`, OpenAPI, and both MCP transports are generated from the same typed tool
 registry and cannot advertise absent operations.
+
+See the [capability specification](docs/capability-specification.md) for observed behavior,
+examples, evidence, and unresolved decisions.
 
 ## Health meanings
 
@@ -204,20 +212,27 @@ dependencies, reviews dependency changes, scans secrets, and runs CodeQL.
 and `remotes`: no npm package or stable hosted endpoint is published. The local source still
 implements stdio and Streamable HTTP transports.
 
-`examples/central-registry-entry.json` is the prepared artifact for
-`ashergarland/agent-tool-server-registry`. After this repository merges:
+[`examples/central-registry-entry.json`](examples/central-registry-entry.json) is local example
+metadata checked by [`metadata:validate`](scripts/validate-metadata.ts), not a direct source
+catalog submission. That validator also checks `server.json` and matching versions; it does not
+validate against the separate catalog schema or establish publication or live availability.
 
-1. update `entries/agent-tool-server-offerup.json` in a separate registry PR from that artifact;
-2. set `provenance.lastVerifiedCommit` to the merged 40-character commit;
-3. run the registry's `npm run catalog:generate`, `npm run verify`, and `npm run verify:online`;
-4. commit the regenerated `catalog.json`.
+For a source catalog contribution, follow the
+[catalog's contributing guide](https://github.com/ashergarland/agent-tool-server-registry/blob/6fa7d51c1b4186688255905ac7ad3f08c0f377fa/CONTRIBUTING.md):
+in a separate catalog PR, hand-edit its `catalog.json` with the permitted broad discovery fields,
+then run `npm run verify` there offline. No per-server entries directory or generation step is
+required. The local example has extra fields and a different shape. The source catalog is distinct
+from the Platform Capability Registry; neither this example nor local validation registers a
+capability in either system.
 
 Do not add npm, container, official MCP Registry, Docker catalog, hosted endpoint, or active
 provider claims until each is independently published and verified.
 
 ## Enabling a provider later
 
-Implementation can proceed only after OfferUp supplies:
+The following are proposed prerequisites for future implementation, not evidence that access is
+available or an approved integration plan. The 2026-08-11 research above is historical. The
+proposal calls for OfferUp to supply:
 
 1. a written agreement authorizing the exact use case;
 2. official API base URL, versioned documentation, and permitted operations;
@@ -225,9 +240,9 @@ Implementation can proceed only after OfferUp supplies:
 4. sandbox credentials and representative response schemas;
 5. data retention, privacy, logging, attribution, and branding requirements.
 
-Then add the narrowest read-only provider method, validate upstream responses, cap pagination and
-results, map timeouts and upstream errors safely, use mock fixtures in tests, and update discovery
-and metadata only for verified capabilities.
+Any future change should propose the narrowest read-only provider method, upstream validation,
+pagination and result limits, safe timeout and error handling, mock tests, and discovery and
+metadata updates for review.
 
 ## Known limitations
 

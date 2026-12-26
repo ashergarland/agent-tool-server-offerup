@@ -90,7 +90,33 @@ describe('HTTP API', () => {
       payload: {},
     });
     expect(success.statusCode).toBe(200);
-    expect(success.json().result.status).toBe('unavailable');
+    expect(success.json()).toMatchObject({
+      tool: 'offerup_integration_status',
+      result: {
+        status: 'unavailable',
+        configured: false,
+        authorizedApiFound: false,
+        marketplaceCapabilitiesAvailable: false,
+      },
+    });
+
+    const denied = await server().inject({
+      method: 'POST',
+      url: '/tools/offerup_integration_status',
+      payload: {},
+    });
+    expect(denied.statusCode).toBe(401);
+    expect(denied.json().error.code).toBe('unauthorized');
+    expect(denied.json().result).toBeUndefined();
+
+    const invalid = await server().inject({
+      method: 'POST',
+      url: '/tools/offerup_integration_status',
+      headers: { 'x-api-key': apiKey },
+      payload: [],
+    });
+    expect(invalid.statusCode).toBe(400);
+    expect(invalid.json().error.code).toBe('bad_request');
 
     const missing = await server().inject({
       method: 'POST',

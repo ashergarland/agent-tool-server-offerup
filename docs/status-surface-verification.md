@@ -7,13 +7,13 @@ The intended rule is
 HTTP discovery and invocation and OpenAPI project the local registry, whose only tool reports
 an unavailable integration. Restoring those surfaces is not approval of marketplace access.
 
-| Local request or projection                                       | Expected result                                                        |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Authenticated status invocation with `{}`                         | 200; unavailable, unconfigured, and no marketplace capabilities       |
-| Status invocation without authentication                          | 401; no tool result                                                    |
-| Authenticated status invocation with a non-object                 | 400 `bad_request`                                                      |
-| Authenticated invocation of `offerup_search_listings`             | 404 `not_found`                                                        |
-| OpenAPI tool paths and schemas                                    | Only the status tool, using the registry input and output schemas     |
+| Local request or projection                           | Expected result                                                   |
+| ----------------------------------------------------- | ----------------------------------------------------------------- |
+| Authenticated status invocation with `{}`             | 200; unavailable, unconfigured, and no marketplace capabilities   |
+| Status invocation without authentication              | 401; no tool result                                               |
+| Authenticated status invocation with a non-object     | 400 `bad_request`                                                 |
+| Authenticated invocation of `offerup_search_listings` | 404 `not_found`                                                   |
+| OpenAPI tool paths and schemas                        | Only the status tool, using the registry input and output schemas |
 
 **Owner:** repository maintainers. **Lifecycle:** unassigned; owner approval remains open and
 is separate from test evidence. **Evidence:** partial pending verification; local fixtures do

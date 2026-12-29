@@ -1,6 +1,6 @@
 # OfferUp capability specification
 
-This is an observation of repository revision `20cdd43cdae1dfb8eeb710a1cf24427f2d6ee06e`
+This is an observation of repository revision `3253e7a4d6326f6252be08a6c99c58bbed282bc5`
 (`0.1.0` in [package metadata](../package.json)), not approval of product intent or evidence of
 live availability. The owner is this repository's maintainers. The
 [Platform documentation-driven development pilot](https://github.com/ashergarland/agent-tool-platform/blob/2f49714c158fc846895ea4081b7e2891c3c6b5e0/docs/documentation-driven-development.md)
@@ -13,12 +13,12 @@ status, assign a new ID, and link both.
 | Public behavior                                           | Local rule                                                    | Lifecycle  | Evidence                                                  |
 | --------------------------------------------------------- | ------------------------------------------------------------- | ---------- | --------------------------------------------------------- |
 | Integration status and unavailable marketplace operations | [OFFERUP-STATUS-001](#offerup-status-001--integration-status) | unassigned | partial: provider and registry tests; no live provider    |
-| Health, HTTP discovery and invocation, MCP                | [OFFERUP-SURFACE-001](#offerup-surface-001--server-surfaces)  | unassigned | partial: stdio tested; HTTP and OpenAPI fail to parse     |
+| Health, HTTP discovery and invocation, MCP                | [OFFERUP-SURFACE-001](#offerup-surface-001--server-surfaces)  | unassigned | partial: local HTTP, OpenAPI and stdio tests; gaps below  |
 | Future authorized provider                                | [OFFERUP-FUTURE-001](#offerup-future-001--future-provider)    | proposed   | missing: no authorized provider contract or live evidence |
 
 ## OFFERUP-STATUS-001 — Integration status
 
-**Owner:** repository maintainers. **Revision:** `20cdd43cdae1dfb8eeb710a1cf24427f2d6ee06e`.
+**Owner:** repository maintainers. **Revision:** `3253e7a4d6326f6252be08a6c99c58bbed282bc5`.
 **Lifecycle:** unassigned. **Evidence:** partial.
 
 The only registered tool, `offerup_integration_status`, is read-only. Its
@@ -36,26 +36,25 @@ occurs. No marketplace tools are registered, including search, retrieval, messag
 | -------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | Registry invocation with `{}`                | Result includes `status: "unavailable"` and false capability flags | [Registry](../tests/unit/registry.test.ts) and [provider](../tests/unit/provider.test.ts) tests |
 | Registry lookup of `offerup_search_listings` | `not_found`; no search tool is registered                          | [Registry source](../src/tools/registry.ts); unknown-name test                                  |
-| Registry invocation with a non-object        | Input validation returns `bad_request`; supply an object           | [Registry source](../src/tools/registry.ts); specific status-tool test missing                  |
+| Authenticated HTTP invocation with `[]`      | `400`, `error.code: "bad_request"`; supply an object               | [HTTP test](../tests/integration/http.test.ts)                                                  |
 
 Registry output validation turns invalid provider output into `internal_error`; an unexpected
 provider exception is also mapped to an internal error. Correct the adapter/configuration rather
 than treating unavailable as an error or retrying for marketplace data. Tests exercise invalid
-output using a synthetic tool. An injected provider-failure HTTP test exists but cannot run at
-this revision; neither test represents a live upstream.
+output using a synthetic tool and an injected provider failure in HTTP; neither test represents
+a live upstream.
 
 ## OFFERUP-SURFACE-001 — Server surfaces
 
-**Owner:** repository maintainers. **Revision:** `20cdd43cdae1dfb8eeb710a1cf24427f2d6ee06e`.
+**Owner:** repository maintainers. **Revision:** `3253e7a4d6326f6252be08a6c99c58bbed282bc5`.
 **Lifecycle:** unassigned. **Evidence:** partial.
 
-[MCP adapter](../src/mcp/server.ts) uses the local registry, not a Platform Capability Registry.
-[HTTP routes](../src/server/http.ts) and [OpenAPI construction](../src/openapi/document.ts)
-are intended to do the same, but contain parse errors at this revision. Typecheck and the HTTP
-and OpenAPI test suites fail before execution; the HTTP server cannot start from this source.
-The HTTP behavior below describes the intended surface and test expectations, **not verified
-responses**. Maintainers need to resolve this discrepancy separately; this documentation does not
-change runtime code.
+[HTTP routes](../src/server/http.ts), [OpenAPI construction](../src/openapi/document.ts) and
+[MCP adapter](../src/mcp/server.ts) use the local registry, not a Platform Capability Registry.
+At the earlier revision `20cdd43cdae1dfb8eeb710a1cf24427f2d6ee06e`, HTTP and OpenAPI parse
+errors blocked typecheck and those test suites. The repair and local regression evidence are
+recorded in [status-only surface verification](status-surface-verification.md); they do not
+establish live availability or approve lifecycle.
 See [interfaces](../README.md#interfaces), [configuration](../README.md#configuration),
 [security](../README.md#authentication-and-security), [security policy](../SECURITY.md), and
 [deployment](deployment.md) for prerequisites, operation and safety.
@@ -82,19 +81,21 @@ See [interfaces](../README.md#interfaces), [configuration](../README.md#configur
   listed tool, or wait before retrying a rate-limited request; investigate server failures using
   the request ID. See [error mappings](../src/errors.ts) and [HTTP handler](../src/server/errors.ts).
 
-| Input / context                                                  | Expected result                                                   | Evidence                                                                |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `GET /health` with unavailable adapter                           | `200`, process healthy and deployment ready, provider unavailable | [HTTP test](../tests/integration/http.test.ts), blocked by parse errors |
-| Authenticated `POST /tools/offerup_integration_status` with `{}` | `200`, result status unavailable                                  | HTTP test, blocked                                                      |
-| Authenticated `POST /tools/offerup_search_listings` with `{}`    | `404`, `error.code: "not_found"`                                  | HTTP test, blocked                                                      |
-| `GET /tools` without credentials under API-key auth              | `401`; provide a valid key                                        | HTTP test, blocked                                                      |
-| stdio MCP list and call with `{}`                                | Lists only the status tool; call is not an MCP error              | [stdio test](../tests/integration/stdio.test.ts), passed                |
-| HTTP MCP initialize with valid auth                              | `200` with server information                                     | HTTP test, blocked                                                      |
+| Input / context                                                  | Local result                                                      | Evidence                                         |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------ |
+| `GET /health` with unavailable adapter                           | `200`, process healthy and deployment ready, provider unavailable | [HTTP test](../tests/integration/http.test.ts)   |
+| Authenticated `POST /tools/offerup_integration_status` with `{}` | `200`, result status unavailable and capability flags false       | HTTP test                                        |
+| Status invocation without credentials                            | `401`, `unauthorized`, no result                                  | HTTP test                                        |
+| Authenticated status invocation with `[]`                        | `400`, `bad_request`                                              | HTTP test                                        |
+| Authenticated `POST /tools/offerup_search_listings` with `{}`    | `404`, `not_found`                                                | HTTP test                                        |
+| stdio MCP list and call with `{}`                                | Lists only the status tool; call is not an MCP error              | [stdio test](../tests/integration/stdio.test.ts) |
+| HTTP MCP initialize with valid auth                              | `200` with server information                                     | HTTP test                                        |
 
 The [provider tests](../tests/unit/provider.test.ts) verify status and absence of marketplace
 methods; [registry tests](../tests/unit/registry.test.ts) cover discovery, validation and
-unknown tools. [MCP unit tests](../tests/unit/mcp.test.ts) use an in-memory transport. Blocked
-HTTP tests describe authentication, errors, rate limits and OpenAPI expectations. HTTP MCP
+unknown tools. [MCP unit tests](../tests/unit/mcp.test.ts) use an in-memory transport.
+[OpenAPI tests](../tests/unit/openapi.test.ts) check the status-only path and registry schemas.
+HTTP tests cover authentication, errors, rate limits and OpenAPI. HTTP MCP
 discovery/call and GET/DELETE behavior, provider failure on health, body-limit and timeout
 boundaries, and a live deployment are not established. Stdio tests do not assert the full result.
 Fixtures and mocks do not establish access to OfferUp.

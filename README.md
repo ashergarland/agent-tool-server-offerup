@@ -4,10 +4,11 @@ An integration-ready, self-hosted member of the `agent-tool-server` family. It p
 HTTP, OpenAPI, stdio MCP, and stateless Streamable HTTP MCP interfaces while making no
 unauthorized OfferUp marketplace requests.
 
-**Base revision limitation:** HTTP and OpenAPI source currently contain parse errors, so the
-HTTP server and its tests do not start at `20cdd43cdae1dfb8eeb710a1cf24427f2d6ee06e`.
-The HTTP descriptions below describe the intended surface, not a verified running service; see
-the [specification](docs/capability-specification.md#offerup-surface-001--server-surfaces).
+HTTP and OpenAPI parse failures at the earlier revision `20cdd43cdae1dfb8eeb710a1cf24427f2d6ee06e`
+were repaired in `3253e7a4d6326f6252be08a6c99c58bbed282bc5`. Local status-only behavior has
+been tested; this does not establish a deployed service or marketplace access. See the
+[verification record](docs/status-surface-verification.md) and
+[specification](docs/capability-specification.md#offerup-surface-001--server-surfaces).
 
 This independent project is not affiliated with, endorsed by, or sponsored by OfferUp.
 
